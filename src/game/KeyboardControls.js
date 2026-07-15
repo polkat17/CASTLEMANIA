@@ -20,6 +20,7 @@ export class KeyboardControls {
 
     const jumpDown = this.jumpKeys.Z.isDown || this.jumpKeys.SPACE.isDown || this.jumpKeys.UP.isDown || this.jumpKeys.W.isDown;
     if (jumpDown && !this._jumpWasDown) inputState.jumpPressed = true;
+    inputState.jumpHeld = jumpDown;
     this._jumpWasDown = jumpDown;
 
     const attackDown = this.attackKey.isDown;

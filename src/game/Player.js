@@ -4,6 +4,11 @@ import { runState } from './RunState.js';
 import { audio } from './AudioEngine.js';
 
 const WALK_FRAME_MS = 120;
+const ACCEL_RATE = 1400;
+const DRAG_RATE = 1600;
+const FALL_GRAVITY_BOOST = 500;
+const JUMP_VELOCITY = -280;
+const JUMP_CUTOFF_VELOCITY = -90;
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y) {
@@ -11,7 +16,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setCollideWorldBounds(true);
-    this.body.setSize(12, 22).setOffset(4, 2);
+    this.body.setSize(10, 20).setOffset(3, 2);
 
     this.facing = 1;
     this.state = 'idle';
@@ -36,7 +41,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   tryJump() {
     if (this.body.blocked.down || this.body.touching.down) {
-      this.setVelocityY(-260);
+      this.setVelocityY(JUMP_VELOCITY);
       audio.sfx('jump');
     }
   }
@@ -47,7 +52,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.attackTimer = 160;
     this.attackCooldown = 260;
     audio.sfx('attack');
-    const offsetX = this.facing === 1 ? 16 : -16;
+    const offsetX = this.facing === 1 ? 13 : -13;
     this.attackHitbox.body.enable = true;
     this.attackHitbox.setPosition(this.x + offsetX, this.y - 2);
   }
@@ -76,13 +81,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   update(delta, floorY) {
     if (this.isDead) return;
 
-    // horizontal movement
+    // horizontal movement with acceleration/drag for a less stiff feel
     let moveX = 0;
     if (inputState.left) moveX -= 1;
     if (inputState.right) moveX += 1;
+    this.body.setMaxVelocity(runState.moveSpeed, 900);
     if (!this.hurtTimer) {
-      this.setVelocityX(moveX * runState.moveSpeed);
+      this.body.setDragX(DRAG_RATE);
+      this.body.setAccelerationX(moveX * ACCEL_RATE);
       if (moveX !== 0) this.facing = moveX;
+    } else {
+      this.body.setAccelerationX(0);
+    }
+
+    // heavier fall arc + variable jump height (release early for a short hop)
+    this.body.setGravityY(this.body.velocity.y > 0 ? FALL_GRAVITY_BOOST : 0);
+    if (this.body.velocity.y < JUMP_CUTOFF_VELOCITY && !inputState.jumpHeld) {
+      this.setVelocityY(JUMP_CUTOFF_VELOCITY);
     }
 
     if (inputState.consumeJump()) this.tryJump();
@@ -104,7 +119,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     if (this.attacking) {
       this.attackTimer -= delta;
-      const offsetX = this.facing === 1 ? 16 : -16;
+      const offsetX = this.facing === 1 ? 13 : -13;
       this.attackHitbox.setPosition(this.x + offsetX, this.y - 2);
       if (this.attackTimer <= 0) {
         this.attacking = false;

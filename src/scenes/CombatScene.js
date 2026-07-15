@@ -6,6 +6,7 @@ import { Enemy } from '../game/Enemy.js';
 import { Boss, pickBossArchetypes, bossName } from '../game/BossFactory.js';
 import { Player } from '../game/Player.js';
 import { KeyboardControls } from '../game/KeyboardControls.js';
+import { isTouchDevice } from './TouchUIScene.js';
 import { audio } from '../game/AudioEngine.js';
 
 export class CombatScene extends Phaser.Scene {
@@ -32,7 +33,7 @@ export class CombatScene extends Phaser.Scene {
     this.player = new Player(this, 28, FLOOR_Y - 30);
     this.keyboard = new KeyboardControls(this);
 
-    this.scene.launch('TouchUIScene');
+    if (isTouchDevice()) this.scene.launch('TouchUIScene');
 
     this.enemies = this.physics.add.group();
     this.playerProjectiles = this.physics.add.group();

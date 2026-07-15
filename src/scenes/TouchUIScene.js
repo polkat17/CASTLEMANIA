@@ -2,27 +2,65 @@ import Phaser from 'phaser';
 import { inputState } from '../game/InputState.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../game/Constants.js';
 
-function makeButton(scene, x, y, r, label, onDown, onUp) {
-  const circle = scene.add.circle(x, y, r, 0xffffff, 0.12).setStrokeStyle(1, 0xffffff, 0.35);
-  circle.setScrollFactor(0).setDepth(1000).setInteractive({ useHandCursor: false });
-  const text = scene.add.text(x, y, label, { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff' })
-    .setOrigin(0.5).setAlpha(0.7).setDepth(1001);
-  circle.on('pointerdown', onDown);
-  circle.on('pointerup', onUp);
-  circle.on('pointerout', onUp);
-  return circle;
+export function isTouchDevice() {
+  return ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+}
+
+function makeButton(scene, x, y, r, onDown, onUp, drawIcon) {
+  const bg = scene.add.circle(x, y, r, 0xffffff, 0.14).setStrokeStyle(1.5, 0xffffff, 0.5);
+  bg.setScrollFactor(0).setDepth(1000).setInteractive({ useHandCursor: false });
+  const icon = scene.add.graphics().setDepth(1001);
+  drawIcon(icon, x, y, r);
+  const setPressed = (pressed) => {
+    bg.setFillStyle(0xffffff, pressed ? 0.32 : 0.14);
+  };
+  bg.on('pointerdown', () => { setPressed(true); onDown(); });
+  bg.on('pointerup', () => { setPressed(false); onUp(); });
+  bg.on('pointerout', () => { setPressed(false); onUp(); });
+  return bg;
 }
 
 export class TouchUIScene extends Phaser.Scene {
   constructor() { super('TouchUIScene'); }
 
   create() {
-    const y = GAME_HEIGHT - 24;
-    makeButton(this, 20, y, 14, '<', () => { inputState.left = true; }, () => { inputState.left = false; });
-    makeButton(this, 48, y, 14, '>', () => { inputState.right = true; }, () => { inputState.right = false; });
-    makeButton(this, 78, y - 4, 14, 'JMP', () => { inputState.jumpPressed = true; inputState.jumpHeld = true; }, () => { inputState.jumpHeld = false; });
+    const dpadY = GAME_HEIGHT - 30;
+    const dpadR = 18;
+    const leftX = 30;
+    const rightX = 30 + dpadR * 1.9;
 
-    makeButton(this, GAME_WIDTH - 44, y - 4, 15, 'ATK', () => { inputState.attackPressed = true; }, () => {});
-    makeButton(this, GAME_WIDTH - 16, y - 4, 13, 'SUB', () => { inputState.subweaponPressed = true; }, () => {});
+    makeButton(this, leftX, dpadY, dpadR,
+      () => { inputState.left = true; }, () => { inputState.left = false; },
+      (g, x, y, r) => {
+        g.fillStyle(0xffffff, 0.85);
+        g.fillTriangle(x - r * 0.35, y, x + r * 0.25, y - r * 0.4, x + r * 0.25, y + r * 0.4);
+      });
+    makeButton(this, rightX, dpadY, dpadR,
+      () => { inputState.right = true; }, () => { inputState.right = false; },
+      (g, x, y, r) => {
+        g.fillStyle(0xffffff, 0.85);
+        g.fillTriangle(x + r * 0.35, y, x - r * 0.25, y - r * 0.4, x - r * 0.25, y + r * 0.4);
+      });
+    makeButton(this, rightX + dpadR * 1.9, dpadY, dpadR,
+      () => { inputState.jumpPressed = true; inputState.jumpHeld = true; }, () => { inputState.jumpHeld = false; },
+      (g, x, y, r) => {
+        g.fillStyle(0xffffff, 0.85);
+        g.fillTriangle(x, y - r * 0.4, x - r * 0.35, y + r * 0.25, x + r * 0.35, y + r * 0.25);
+      });
+
+    const atkX = GAME_WIDTH - 30;
+    const subX = GAME_WIDTH - 30 - dpadR * 2.1;
+    makeButton(this, subX, dpadY, dpadR,
+      () => { inputState.subweaponPressed = true; }, () => {},
+      (g, x, y, r) => {
+        g.fillStyle(0x3ad6c9, 0.9);
+        g.fillCircle(x, y, r * 0.32);
+      });
+    makeButton(this, atkX, dpadY, dpadR + 3,
+      () => { inputState.attackPressed = true; }, () => {},
+      (g, x, y, r) => {
+        g.fillStyle(0xd4483a, 0.9);
+        g.fillRect(x - r * 0.35, y - r * 0.12, r * 0.7, r * 0.24);
+      });
   }
 }
